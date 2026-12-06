@@ -1,0 +1,111 @@
+name: Customize workshop for a prospect
+
+on:
+  workflow_dispatch:
+    inputs:
+      prospect_name:
+        description: Prospect display name (for example, Acme Corp)
+        required: true
+        type: string
+      prospect_slug:
+        description: Lowercase branch slug (for example, acme-corp)
+        required: true
+        type: string
+      docker_repository:
+        description: Docker image repository (namespace/repository, without a tag)
+        required: true
+        type: string
+      git_connector:
+        description: Harness Git connector identifier
+        required: true
+        default: harness-devsecops
+        type: string
+      docker_connector:
+        description: Harness Docker connector identifier
+        required: true
+        default: dockerhub
+        type: string
+      logo_url:
+        description: Optional public HTTP(S) URL for a prospect logo
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: customize-workshop-${{ inputs.prospect_slug }}
+  cancel-in-progress: false
+
+jobs:
+  customize:
+    runs-on: ubuntu-latest
+    env:
+      BRANCH: prospect/${{ inputs.prospect_slug }}
+    steps:
+      - name: Check out the base workshop
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Test the customizer
+        run: python3 -m unittest discover -s automation/tests -v
+
+      - name: Check that the prospect branch is available
+        run: |
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            echo "::error::Branch $BRANCH already exists. Choose a new slug or remove the old branch before rerunning."
+            exit 1
+          fi
+          git switch -c "$BRANCH"
+
+      - name: Apply the prospect customization
+        env:
+          PROSPECT_NAME: ${{ inputs.prospect_name }}
+          DOCKER_REPOSITORY: ${{ inputs.docker_repository }}
+          GIT_CONNECTOR: ${{ inputs.git_connector }}
+          DOCKER_CONNECTOR: ${{ inputs.docker_connector }}
+          LOGO_URL: ${{ inputs.logo_url }}
+        run: |
+          args=(
+            --prospect "$PROSPECT_NAME"
+            --branch "$BRANCH"
+            --docker-repository "$DOCKER_REPOSITORY"
+            --git-connector "$GIT_CONNECTOR"
+            --docker-connector "$DOCKER_CONNECTOR"
+          )
+          if [[ -n "$LOGO_URL" ]]; then
+            args+=(--logo-url "$LOGO_URL")
+          fi
+          python3 automation/customize_workshop.py "${args[@]}"
+          git diff --check
+
+      - name: Publish the prospect branch
+        env:
+          PROSPECT_NAME: ${{ inputs.prospect_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md frontend-app/harness-webapp/src
+          git commit -m "Customize workshop for $PROSPECT_NAME"
+          git push --set-upstream origin "$BRANCH"
+
+      - name: Write the workshop summary
+        env:
+          PROSPECT_NAME: ${{ inputs.prospect_name }}
+          DOCKER_REPOSITORY: ${{ inputs.docker_repository }}
+        run: |
+          {
+            echo "## Prospect workshop ready"
+            echo
+            echo "- **Prospect:** $PROSPECT_NAME"
+            echo "- **Branch:** \`$BRANCH\`"
+            echo "- **Docker repository:** $DOCKER_REPOSITORY"
+            echo
+            echo "[Open the customized workshop]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$BRANCH)"
+          } >> "$GITHUB_STEP_SUMMARY"
