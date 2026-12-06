@@ -93,6 +93,23 @@ def replace_once(content, pattern, replacement, label):
     return updated
 
 
+def parse_lab_callouts(content):
+    headings = list(re.finditer(r"(?m)^## Lab ([1-9][0-9]*)\s*$", content))
+    if not headings:
+        raise ValueError("Lab callouts must contain at least one '## Lab <number>' heading")
+    callouts = {}
+    for index, heading in enumerate(headings):
+        lab = int(heading.group(1))
+        if lab in callouts:
+            raise ValueError(f"Duplicate callout for Lab {lab}")
+        end = headings[index + 1].start() if index + 1 < len(headings) else len(content)
+        callout = content[heading.end() : end].strip()
+        if not callout:
+            raise ValueError(f"Callout for Lab {lab} must not be empty")
+        callouts[lab] = callout
+    return callouts
+
+
 def customize(args):
     validate(args)
     root = args.repo_root.resolve()
@@ -111,6 +128,12 @@ def customize(args):
         evaluation = evaluation_path.read_text(encoding="utf-8").strip()
         if not evaluation:
             raise ValueError("Evaluation guide must not be empty")
+    lab_callouts = {}
+    if args.lab_callouts:
+        callouts_path = args.lab_callouts
+        if not callouts_path.is_absolute():
+            callouts_path = root / callouts_path
+        lab_callouts = parse_lab_callouts(callouts_path.read_text(encoding="utf-8"))
 
     readme = contents["readme"]
     for name in ("customization", "evaluation"):
@@ -121,6 +144,14 @@ def customize(args):
                 lambda _: "",
                 f"prospect {name} section",
             )
+    readme = re.sub(
+        r"<!-- prospect-lab-([0-9]+) -->.*?<!-- /prospect-lab-\1 -->\n\n",
+        "",
+        readme,
+        flags=re.DOTALL,
+    )
+    if "<!-- prospect-lab-" in readme:
+        raise ValueError("Could not parse an existing prospect lab callout")
     for field, (argument, expected_count) in README_FIELDS.items():
         readme = replace_markdown_field(readme, field, getattr(args, argument), expected_count)
 
@@ -134,6 +165,14 @@ def customize(args):
     evaluation_banner = ""
     if evaluation:
         evaluation_banner = f"<!-- prospect-evaluation -->\n{evaluation}\n<!-- /prospect-evaluation -->\n\n"
+    for lab, callout in lab_callouts.items():
+        block = f"<!-- prospect-lab-{lab} -->\n{callout}\n<!-- /prospect-lab-{lab} -->\n\n"
+        readme = replace_once(
+            readme,
+            rf"## Lab {lab}:[^\n]+\n",
+            lambda match, block=block: f"{match.group(0)}\n{block}",
+            f"Lab {lab} heading",
+        )
     contents["readme"] = banner + evaluation_banner + readme
 
     title = f"{args.prospect} | Harness DevSecOps Workshop"
@@ -170,6 +209,8 @@ def customize(args):
     print(f"Docker connector: {args.docker_connector}")
     if evaluation:
         print(f"Evaluation guide: {args.evaluation_guide}")
+    if lab_callouts:
+        print(f"Lab callouts: {args.lab_callouts} ({len(lab_callouts)} labs)")
 
 
 def main():
@@ -184,6 +225,11 @@ def main():
         "--evaluation-guide",
         type=Path,
         help="Optional Markdown file mapping the workshop to prospect success criteria",
+    )
+    parser.add_argument(
+        "--lab-callouts",
+        type=Path,
+        help="Optional Markdown file with '## Lab <number>' success-criteria callouts",
     )
     parser.add_argument(
         "--repo-root",

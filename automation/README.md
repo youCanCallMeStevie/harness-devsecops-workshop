@@ -8,6 +8,7 @@ Keep `main` aligned with the upstream workshop and use a separate `prospect/<slu
 - Workshop banner, application title, and initial service name
 - Navigation logo when a public logo URL is supplied
 - Prospect-specific evaluation guidance and success-criteria mapping when a matching profile exists
+- Lab-level success-criteria callouts when a matching lab profile exists
 
 It does not create Harness projects, connectors, templates, environments, policies, delegates, or project variables.
 
@@ -64,6 +65,22 @@ Use the profile to record:
 
 See [`prospects/rentokil.md`](prospects/rentokil.md) for a complete example. Keep criteria and coverage claims explicit: distinguish direct evidence from partial alignment and capabilities not covered by the seven labs.
 
+To place criterion callouts beneath individual lab headings, also create `automation/prospects/<prospect-slug>-labs.md`. Use one `## Lab <number>` heading per callout; the customizer inserts each body after the matching lab heading and removes it cleanly if the workshop is regenerated without callouts.
+
+```markdown
+## Lab 1
+
+> [!NOTE]
+> **Success criterion 2 — Build once, promote.** This lab creates the image used by later deployment stages.
+
+## Lab 2
+
+> [!NOTE]
+> **Success criterion 3 — Scan and evidence.** This lab produces security findings before release.
+```
+
+See [`prospects/rentokil-labs.md`](prospects/rentokil-labs.md) for all seven Rentokil callouts.
+
 ## Run locally
 
 The same customization is available without GitHub Actions:
@@ -78,13 +95,14 @@ python3 automation/customize_workshop.py \
   --git-connector harness-devsecops \
   --docker-connector dockerhub \
   --logo-url https://example.com/acme.svg \
-  --evaluation-guide automation/prospects/acme-corp.md
+  --evaluation-guide automation/prospects/acme-corp.md \
+  --lab-callouts automation/prospects/acme-corp-labs.md
 
 git diff --check
 git diff
 ```
 
-Review and test the changes before committing and pushing the branch. Omit `--branch` to derive it from the prospect name, `--logo-url` to retain the Harness logo, and `--evaluation-guide` when no prospect-specific evaluation guidance is needed.
+Review and test the changes before committing and pushing the branch. Omit `--branch` to derive it from the prospect name, `--logo-url` to retain the Harness logo, and the evaluation or lab-callout arguments when those prospect-specific sections are not needed.
 
 ## Test
 

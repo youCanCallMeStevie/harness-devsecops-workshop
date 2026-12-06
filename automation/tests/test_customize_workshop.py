@@ -52,10 +52,17 @@ class CustomizeWorkshopCliTest(unittest.TestCase):
             "## Agreed success criteria\n\n1. Build once and promote the same image.\n",
             encoding="utf-8",
         )
+        lab_callouts = self.repo / "labs.md"
+        lab_callouts.write_text(
+            "## Lab 1\n\n> **Criterion 2.** Build the image once.\n\n"
+            "## Lab 7\n\n> **Criterion 3.** Gate on security evidence.\n",
+            encoding="utf-8",
+        )
         self.run_customizer(
             *self.valid_arguments(),
             "--logo-url", "https://example.com/logo.svg?x=1&y=2",
             "--evaluation-guide", str(evaluation_guide),
+            "--lab-callouts", str(lab_callouts),
         )
 
         readme = (self.repo / "README.md").read_text(encoding="utf-8")
@@ -72,6 +79,12 @@ class CustomizeWorkshopCliTest(unittest.TestCase):
         self.assertNotIn("<pre>`main`</pre>", readme)
         self.assertIn("1. Build once and promote the same image.", readme)
         self.assertLess(readme.index("## Agreed success criteria"), readme.index("## Lab pre-read"))
+        lab_one = readme.index("## Lab 1: Build")
+        self.assertLess(lab_one, readme.index("<!-- prospect-lab-1 -->"))
+        self.assertLess(readme.index("<!-- prospect-lab-1 -->"), readme.index("## Key Outcomes", lab_one))
+        self.assertIn("Build the image once.", readme)
+        self.assertIn("Gate on security evidence.", readme)
+        self.assertLess(readme.index("## Lab 7:"), readme.index("<!-- prospect-lab-7 -->"))
 
         home = (self.repo / TARGETS[1]).read_text(encoding="utf-8")
         self.assertIn('serviceName= "Acme & Sons | Harness DevSecOps Workshop"', home)
@@ -89,6 +102,7 @@ class CustomizeWorkshopCliTest(unittest.TestCase):
         readme = (self.repo / "README.md").read_text(encoding="utf-8")
         self.assertIn("Use the `prospect/acme-sons` branch", readme)
         self.assertNotIn("<!-- prospect-evaluation -->", readme)
+        self.assertNotIn("<!-- prospect-lab-", readme)
         sidebar = (self.repo / TARGETS[3]).read_text(encoding="utf-8")
         self.assertIn('alt="Harness logo"', sidebar)
 
@@ -126,10 +140,28 @@ class CustomizeWorkshopCliTest(unittest.TestCase):
         self.assertNotIn("<!-- prospect-evaluation -->", readme)
         self.assertNotIn("## Updated evaluation", readme)
 
+    def test_replaces_and_removes_lab_callouts(self):
+        lab_callouts = self.repo / "labs.md"
+        lab_callouts.write_text("## Lab 1\n\n> First callout.\n", encoding="utf-8")
+        self.run_customizer(*self.valid_arguments(), "--lab-callouts", str(lab_callouts))
+        lab_callouts.write_text("## Lab 1\n\n> Updated callout.\n", encoding="utf-8")
+        self.run_customizer(*self.valid_arguments(), "--lab-callouts", str(lab_callouts))
+        readme = (self.repo / "README.md").read_text(encoding="utf-8")
+        self.assertEqual(readme.count("<!-- prospect-lab-1 -->"), 1)
+        self.assertIn("Updated callout.", readme)
+        self.assertNotIn("First callout.", readme)
+
+        self.run_customizer(*self.valid_arguments())
+        readme = (self.repo / "README.md").read_text(encoding="utf-8")
+        self.assertNotIn("<!-- prospect-lab-", readme)
+        self.assertNotIn("Updated callout.", readme)
+
     def test_invalid_input_does_not_modify_files(self):
         original = {target: (self.repo / target).read_bytes() for target in TARGETS}
         empty_guide = self.repo / "empty.md"
         empty_guide.write_text("", encoding="utf-8")
+        unknown_lab = self.repo / "unknown-lab.md"
+        unknown_lab.write_text("## Lab 99\n\n> Unknown lab.\n", encoding="utf-8")
         invalid_cases = (
             ("--docker-repository", "missing-namespace"),
             ("--docker-repository", "acme/workshop:latest"),
@@ -138,6 +170,8 @@ class CustomizeWorkshopCliTest(unittest.TestCase):
             ("--branch", "invalid..branch"),
             ("--logo-url", "javascript:alert(1)"),
             ("--evaluation-guide", str(empty_guide)),
+            ("--lab-callouts", str(empty_guide)),
+            ("--lab-callouts", str(unknown_lab)),
         )
         for argument, invalid_value in invalid_cases:
             with self.subTest(argument=argument, value=invalid_value):

@@ -72,6 +72,7 @@ jobs:
           DOCKER_CONNECTOR: ${{ inputs.docker_connector }}
           LOGO_URL: ${{ inputs.logo_url }}
           EVALUATION_GUIDE: automation/prospects/${{ inputs.prospect_slug }}.md
+          LAB_CALLOUTS: automation/prospects/${{ inputs.prospect_slug }}-labs.md
         run: |
           args=(
             --prospect "$PROSPECT_NAME"
@@ -85,6 +86,9 @@ jobs:
           fi
           if [[ -f "$EVALUATION_GUIDE" ]]; then
             args+=(--evaluation-guide "$EVALUATION_GUIDE")
+          fi
+          if [[ -f "$LAB_CALLOUTS" ]]; then
+            args+=(--lab-callouts "$LAB_CALLOUTS")
           fi
           python3 automation/customize_workshop.py "${args[@]}"
           git diff --check
@@ -104,6 +108,7 @@ jobs:
           PROSPECT_NAME: ${{ inputs.prospect_name }}
           DOCKER_REPOSITORY: ${{ inputs.docker_repository }}
           EVALUATION_GUIDE: automation/prospects/${{ inputs.prospect_slug }}.md
+          LAB_CALLOUTS: automation/prospects/${{ inputs.prospect_slug }}-labs.md
         run: |
           {
             echo "## Prospect workshop ready"
@@ -113,6 +118,9 @@ jobs:
             echo "- **Docker repository:** $DOCKER_REPOSITORY"
             if [[ -f "$EVALUATION_GUIDE" ]]; then
               echo "- **Evaluation guide:** \`$EVALUATION_GUIDE\`"
+            fi
+            if [[ -f "$LAB_CALLOUTS" ]]; then
+              echo "- **Lab callouts:** \`$LAB_CALLOUTS\`"
             fi
             echo
             echo "[Open the customized workshop]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$BRANCH)"

@@ -63,6 +63,12 @@ In order to switch modules:
 
 ## Lab 1: Build
 
+<!-- prospect-lab-1 -->
+> [!NOTE]
+> **Rentokil success criterion 2 — Build once, promote.** This lab creates the single image that later stages can test and promote.
+<!-- /prospect-lab-1 -->
+
+
 ## Key Outcomes
 - Configure a basic CI pipeline  
 - Build and push artifacts to a remote repository  
@@ -179,6 +185,12 @@ Navigate to the **Execution** tab and add the following steps:
 
 ## Lab 2: DevSecOps
 
+<!-- prospect-lab-2 -->
+> [!NOTE]
+> **Rentokil criterion 3 — Scan and evidence; partial criterion 1 — One template, many teams.** Fortify and OWASP provide scan evidence and reusable security templates; Checkmarx, SBOM, and second-team React/Java pipeline reuse remain to be proven.
+<!-- /prospect-lab-2 -->
+
+
 ## Key Outcomes
 - Understand how governance plays a role in the path to production  
 - Leverage reusable templates to standardize security scanning  
@@ -247,6 +259,12 @@ In this lab, the security team has implemented orchestration of **Fortify** and 
 
 
 ## Lab 3: Continuous Deploy - Frontend
+
+<!-- prospect-lab-3 -->
+> [!NOTE]
+> **Rentokil success criterion 2 — Build once, promote.** This stage deploys the artifact produced in Lab 1; testing in Test and promoting the same digest through every Staging region are not covered.
+<!-- /prospect-lab-3 -->
+
 
 ## Key Outcomes
 - Extend pipelines with deployment stages  
@@ -350,6 +368,12 @@ The target infrastructure has been pre-created. The application will be deployed
 
 
 ## Lab 4: Continuous Deploy - Backend
+
+<!-- prospect-lab-4 -->
+> [!NOTE]
+> **Partial Rentokil success criterion 6 — Regions in order.** This lab demonstrates approval gates and controlled rollout, but not ordered regional deployments, schedules, or regional freezes.
+<!-- /prospect-lab-4 -->
+
 
 ## Key Outcomes
 - Utilize complex deployment strategies to reduce blast radius  
@@ -463,6 +487,12 @@ The target infrastructure has been pre-created and was used in the previous stag
 
 ## Lab 5: Validate Release
 
+<!-- prospect-lab-5 -->
+> [!NOTE]
+> **Supporting Rentokil evaluation value — release validation and rollback.** This lab has no direct success criterion; it demonstrates traffic observation and automated release-health assessment.
+<!-- /prospect-lab-5 -->
+
+
 ## Key Outcomes
 - Identify traffic differences between normal and canary instances  
 - Automate release validation  
@@ -512,6 +542,12 @@ In this lab, the user validates canary deployments by observing traffic distribu
 | **Traffic Shaping** | Canary deployments allow controlled traffic distribution for risk mitigation. |
 
 ## Lab 6: Governance / Policy as Code
+
+<!-- prospect-lab-6 -->
+> [!NOTE]
+> **Partial Rentokil success criterion 6 — Regions in order.** This lab demonstrates policy-enforced production approvals, but does not configure regional order, deployment schedules, or freeze windows.
+<!-- /prospect-lab-6 -->
+
 
 ## Key Outcomes
 - Create policies that evaluate when editing pipelines  
@@ -599,6 +635,12 @@ Set the values according to the table below and confirm
 
 
 ## Lab 7: Governance / Policy as Code (Advanced)
+
+<!-- prospect-lab-7 -->
+> [!NOTE]
+> **Rentokil success criterion 3 — Scan and evidence.** This lab shows critical scan findings blocking a release; Checkmarx and SBOM evidence on Rentokil code remain environment-specific proof items.
+<!-- /prospect-lab-7 -->
+
 
 ## Key Outcomes
 - Block critical CVEs from reaching production  
