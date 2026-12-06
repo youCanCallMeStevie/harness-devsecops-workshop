@@ -57,7 +57,7 @@ Paste the token when prompted. The secret remains only on the base repository an
 | Docker connector | `dockerhub` | Existing Harness Docker connector identifier |
 | Logo URL | `https://example.com/acme.svg` | Optional public prospect logo |
 
-The workflow deliberately rejects an existing prospect repository instead of overwriting it. Use a new slug for a new version. Older `prospect/<slug>` branches are retained only for history and are not used for new Workshop Library provisioning.
+The workflow deliberately rejects an existing prospect repository that already contains commits instead of overwriting it. An empty repository is accepted so a failed initial publication can be retried safely. Use a new slug for a new version. Older `prospect/<slug>` branches are retained only for history and are not used for new Workshop Library provisioning.
 
 ## Import into the Workshop Library
 

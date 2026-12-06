@@ -49,6 +49,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Python
@@ -117,13 +118,18 @@ jobs:
           git add README.md frontend-app/harness-webapp/src
           git commit -m "Customize workshop for $PROSPECT_NAME"
 
-          if gh repo view "$PROSPECT_REPOSITORY" >/dev/null 2>&1; then
-            echo "::error::Repository $PROSPECT_REPOSITORY already exists. Choose a new slug; existing repositories are never overwritten."
+          repository_is_empty="$(gh repo view "$PROSPECT_REPOSITORY" --json isEmpty --jq '.isEmpty' 2>/dev/null || true)"
+          if [[ "$repository_is_empty" == "false" ]]; then
+            echo "::error::Repository $PROSPECT_REPOSITORY already contains commits. Choose a new slug; existing workshops are never overwritten."
             exit 1
           fi
-          gh repo create "$PROSPECT_REPOSITORY" \
-            --public \
-            --description "Customized Harness DevSecOps workshop for $PROSPECT_NAME"
+          if [[ -z "$repository_is_empty" ]]; then
+            gh repo create "$PROSPECT_REPOSITORY" \
+              --public \
+              --description "Customized Harness DevSecOps workshop for $PROSPECT_NAME"
+          else
+            echo "Repository $PROSPECT_REPOSITORY exists but is empty; publishing the initial main branch."
+          fi
           gh auth setup-git
           git remote add prospect "https://github.com/$PROSPECT_REPOSITORY.git"
           git push prospect HEAD:main
