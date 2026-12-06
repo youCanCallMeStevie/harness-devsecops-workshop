@@ -152,7 +152,7 @@ Navigate to the **Execution** tab and add the following steps:
 | Name | <pre>`Push to DockerHub`</pre>||
 | Docker Connector | dockerhub |Third Party Artifact Registry|
 | Docker Repository | <pre>`nikpap/harness-workshop`</pre>||
-| Tags | <pre>`<+variable.username>-<+pipeline.sequenceId>`</pre>| Click on the pin and select expression and paste the value |
+| Tags | <pre>`<+variable.username>-<+pipeline.sequenceId>`</pre>| Click on the pin/sigma/fx and select expression and paste the value |
 | **Optional Configuration** |||
 | Dockerfile | <pre>`/harness/frontend-app/harness-webapp/Dockerfile`</pre>| This tells Harness where the Dockerfile is for building the app |
 | Context | <pre>`/harness/frontend-app/harness-webapp`</pre>| This tells from where to run the instructions included in the Dockerfile |
