@@ -16,7 +16,7 @@ export class HomeComponent {
 
   constructor(private router: Router, private apiService: ApiserviceService, private ffService: HarnessFfService) { }
 
-  serviceName= "Harness Webinar"
+  serviceName= "Rentokil | Harness DevSecOps Workshop"
   productDeveloper= "Nikp"
   deploymentStatus="Complete"
   lastExecution="12.3"
