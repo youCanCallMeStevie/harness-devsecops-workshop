@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Customize a workshop branch for a prospect using only the Python standard library."""
+"""Customize a dedicated workshop repository for a prospect."""
 
 import argparse
 import html
@@ -7,7 +7,6 @@ import json
 from pathlib import Path
 import re
 import subprocess
-import unicodedata
 
 
 README_FIELDS = {
@@ -22,20 +21,12 @@ README_FIELDS = {
 }
 
 
-def slugify(value):
-    ascii_value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode()
-    slug = re.sub(r"[^a-z0-9]+", "-", ascii_value.lower()).strip("-")
-    if not slug:
-        raise ValueError("Prospect name must contain at least one letter or number")
-    return slug
-
-
 def validate(args):
     args.prospect = args.prospect.strip()
     args.docker_repository = args.docker_repository.strip()
     args.git_connector = args.git_connector.strip()
     args.docker_connector = args.docker_connector.strip()
-    args.branch = (args.branch or f"prospect/{slugify(args.prospect)}").strip()
+    args.branch = (args.branch or "main").strip()
     args.logo_url = args.logo_url.strip() if args.logo_url else None
 
     if not args.prospect or len(args.prospect) > 100 or re.search(r"[\r\n]", args.prospect):
@@ -217,7 +208,7 @@ def customize(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prospect", required=True, help="Prospect display name")
-    parser.add_argument("--branch", help="Git branch (default: prospect/<prospect-slug>)")
+    parser.add_argument("--branch", help="Git branch referenced by the lab instructions (default: main)")
     parser.add_argument("--docker-repository", required=True, help="Docker image namespace/repository")
     parser.add_argument("--git-connector", default="harness-devsecops", help="Harness Git connector identifier")
     parser.add_argument("--docker-connector", default="dockerhub", help="Harness Docker connector identifier")

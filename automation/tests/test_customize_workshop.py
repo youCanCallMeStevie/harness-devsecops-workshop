@@ -95,13 +95,13 @@ class CustomizeWorkshopCliTest(unittest.TestCase):
         self.assertIn('alt="Acme &amp; Sons logo"', sidebar)
         self.assertIn('style="height: 48px; width: auto; max-width: 240px; object-fit: contain;"', sidebar)
 
-    def test_derives_branch_and_retains_default_logo(self):
+    def test_defaults_to_main_and_retains_default_logo(self):
         self.run_customizer(
             "--prospect", "Acme & Sons",
             "--docker-repository", "acme/harness-lab",
         )
         readme = (self.repo / "README.md").read_text(encoding="utf-8")
-        self.assertIn("Use the `prospect/acme-sons` branch", readme)
+        self.assertIn("Use the `main` branch", readme)
         self.assertNotIn("<!-- prospect-evaluation -->", readme)
         self.assertNotIn("<!-- prospect-lab-", readme)
         sidebar = (self.repo / TARGETS[3]).read_text(encoding="utf-8")

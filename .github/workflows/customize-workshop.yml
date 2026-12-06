@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       prospect_slug:
-        description: Lowercase branch slug (for example, acme-corp)
+        description: Lowercase repository slug (for example, acme-corp)
         required: true
         type: string
       docker_repository:
@@ -31,7 +31,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: customize-workshop-${{ inputs.prospect_slug }}
@@ -41,28 +41,42 @@ jobs:
   customize:
     runs-on: ubuntu-latest
     env:
-      BRANCH: prospect/${{ inputs.prospect_slug }}
+      BRANCH: main
+      PROSPECT_SLUG: ${{ inputs.prospect_slug }}
+      PROSPECT_REPOSITORY: ${{ github.repository_owner }}/${{ github.event.repository.name }}-${{ inputs.prospect_slug }}
     steps:
       - name: Check out the base workshop
         uses: actions/checkout@v4
         with:
           ref: main
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
-      - name: Test the customizer
-        run: python3 -m unittest discover -s automation/tests -v
-
-      - name: Check that the prospect branch is available
+      - name: Validate the repository name and provisioning credential
+        env:
+          GH_TOKEN: ${{ secrets.WORKSHOP_PROVISIONING_TOKEN }}
         run: |
-          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
-            echo "::error::Branch $BRANCH already exists. Choose a new slug or remove the old branch before rerunning."
+          if [[ ! "$PROSPECT_SLUG" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+            echo "::error::Prospect slug must contain lowercase letters, numbers, and single hyphens only."
             exit 1
           fi
-          git switch -c "$BRANCH"
+          repository_name="${PROSPECT_REPOSITORY#*/}"
+          if (( ${#repository_name} > 100 )); then
+            echo "::error::The generated repository name exceeds GitHub's 100-character limit."
+            exit 1
+          fi
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::Add the WORKSHOP_PROVISIONING_TOKEN Actions secret with repository creation and workflow permissions."
+            exit 1
+          fi
+          gh api user --jq '"Authenticated for repository creation as " + .login'
+
+      - name: Test the customizer
+        run: python3 -m unittest discover -s automation/tests -v
 
       - name: Apply the prospect customization
         env:
@@ -93,15 +107,26 @@ jobs:
           python3 automation/customize_workshop.py "${args[@]}"
           git diff --check
 
-      - name: Publish the prospect branch
+      - name: Create and publish the dedicated prospect repository
         env:
           PROSPECT_NAME: ${{ inputs.prospect_name }}
+          GH_TOKEN: ${{ secrets.WORKSHOP_PROVISIONING_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add README.md frontend-app/harness-webapp/src
           git commit -m "Customize workshop for $PROSPECT_NAME"
-          git push --set-upstream origin "$BRANCH"
+
+          if gh repo view "$PROSPECT_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Repository $PROSPECT_REPOSITORY already exists. Choose a new slug; existing repositories are never overwritten."
+            exit 1
+          fi
+          gh repo create "$PROSPECT_REPOSITORY" \
+            --public \
+            --description "Customized Harness DevSecOps workshop for $PROSPECT_NAME"
+          gh auth setup-git
+          git remote add prospect "https://github.com/$PROSPECT_REPOSITORY.git"
+          git push prospect HEAD:main
 
       - name: Write the workshop summary
         env:
@@ -114,7 +139,8 @@ jobs:
             echo "## Prospect workshop ready"
             echo
             echo "- **Prospect:** $PROSPECT_NAME"
-            echo "- **Branch:** \`$BRANCH\`"
+            echo "- **Repository:** \`$PROSPECT_REPOSITORY\`"
+            echo "- **Branch:** \`main\`"
             echo "- **Docker repository:** $DOCKER_REPOSITORY"
             if [[ -f "$EVALUATION_GUIDE" ]]; then
               echo "- **Evaluation guide:** \`$EVALUATION_GUIDE\`"
@@ -123,5 +149,13 @@ jobs:
               echo "- **Lab callouts:** \`$LAB_CALLOUTS\`"
             fi
             echo
-            echo "[Open the customized workshop]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$BRANCH)"
+            echo "### Workshop Library setting"
+            echo
+            echo "Set **Lab Org Repo URL** to:"
+            echo
+            echo '\`\`\`text'
+            echo "$PROSPECT_REPOSITORY"
+            echo '\`\`\`'
+            echo
+            echo "[Open the customized workshop]($GITHUB_SERVER_URL/$PROSPECT_REPOSITORY)"
           } >> "$GITHUB_STEP_SUMMARY"
