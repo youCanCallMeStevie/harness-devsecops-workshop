@@ -47,9 +47,15 @@ class CustomizeWorkshopCliTest(unittest.TestCase):
         )
 
     def test_customizes_instructions_and_branding(self):
+        evaluation_guide = self.repo / "evaluation.md"
+        evaluation_guide.write_text(
+            "## Agreed success criteria\n\n1. Build once and promote the same image.\n",
+            encoding="utf-8",
+        )
         self.run_customizer(
             *self.valid_arguments(),
             "--logo-url", "https://example.com/logo.svg?x=1&y=2",
+            "--evaluation-guide", str(evaluation_guide),
         )
 
         readme = (self.repo / "README.md").read_text(encoding="utf-8")
@@ -64,6 +70,8 @@ class CustomizeWorkshopCliTest(unittest.TestCase):
         self.assertIn("| Image Path | <pre>`acme/harness-lab`</pre>", readme)
         self.assertNotIn("nikpap/harness-workshop", readme)
         self.assertNotIn("<pre>`main`</pre>", readme)
+        self.assertIn("1. Build once and promote the same image.", readme)
+        self.assertLess(readme.index("## Agreed success criteria"), readme.index("## Lab pre-read"))
 
         home = (self.repo / TARGETS[1]).read_text(encoding="utf-8")
         self.assertIn('serviceName= "Acme & Sons | Harness DevSecOps Workshop"', home)
@@ -80,6 +88,7 @@ class CustomizeWorkshopCliTest(unittest.TestCase):
         )
         readme = (self.repo / "README.md").read_text(encoding="utf-8")
         self.assertIn("Use the `prospect/acme-sons` branch", readme)
+        self.assertNotIn("<!-- prospect-evaluation -->", readme)
         sidebar = (self.repo / TARGETS[3]).read_text(encoding="utf-8")
         self.assertIn('alt="Harness logo"', sidebar)
 
@@ -98,8 +107,29 @@ class CustomizeWorkshopCliTest(unittest.TestCase):
         self.assertNotIn("acme/harness-lab", readme)
         self.assertIn("acme/updated-lab", readme)
 
+    def test_replaces_and_removes_evaluation_guidance(self):
+        evaluation_guide = self.repo / "evaluation.md"
+        evaluation_guide.write_text(
+            "## First evaluation\n\n| Branch | <pre>`profile-example`</pre> | Profile table |\n",
+            encoding="utf-8",
+        )
+        self.run_customizer(*self.valid_arguments(), "--evaluation-guide", str(evaluation_guide))
+        evaluation_guide.write_text("## Updated evaluation\n", encoding="utf-8")
+        self.run_customizer(*self.valid_arguments(), "--evaluation-guide", str(evaluation_guide))
+        readme = (self.repo / "README.md").read_text(encoding="utf-8")
+        self.assertEqual(readme.count("<!-- prospect-evaluation -->"), 1)
+        self.assertIn("## Updated evaluation", readme)
+        self.assertNotIn("## First evaluation", readme)
+
+        self.run_customizer(*self.valid_arguments())
+        readme = (self.repo / "README.md").read_text(encoding="utf-8")
+        self.assertNotIn("<!-- prospect-evaluation -->", readme)
+        self.assertNotIn("## Updated evaluation", readme)
+
     def test_invalid_input_does_not_modify_files(self):
         original = {target: (self.repo / target).read_bytes() for target in TARGETS}
+        empty_guide = self.repo / "empty.md"
+        empty_guide.write_text("", encoding="utf-8")
         invalid_cases = (
             ("--docker-repository", "missing-namespace"),
             ("--docker-repository", "acme/workshop:latest"),
@@ -107,6 +137,7 @@ class CustomizeWorkshopCliTest(unittest.TestCase):
             ("--docker-connector", "invalid connector"),
             ("--branch", "invalid..branch"),
             ("--logo-url", "javascript:alert(1)"),
+            ("--evaluation-guide", str(empty_guide)),
         )
         for argument, invalid_value in invalid_cases:
             with self.subTest(argument=argument, value=invalid_value):

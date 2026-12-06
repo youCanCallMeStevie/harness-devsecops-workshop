@@ -7,6 +7,7 @@ Keep `main` aligned with the upstream workshop and use a separate `prospect/<slu
 - Git branch in every pipeline and manifest instruction
 - Workshop banner, application title, and initial service name
 - Navigation logo when a public logo URL is supplied
+- Prospect-specific evaluation guidance and success-criteria mapping when a matching profile exists
 
 It does not create Harness projects, connectors, templates, environments, policies, delegates, or project variables.
 
@@ -49,6 +50,20 @@ The workflow deliberately rejects an existing prospect branch instead of force-p
 
 Before running the labs, confirm that the Harness project has the connectors entered above, access to the fork and Docker repository, and the templates, environments, infrastructure, policies, and variables referenced by the root `README.md`. In particular, verify `username`, `lab_subdomain`, and `lab_endpoint` with the workshop environment owner.
 
+## Add prospect evaluation guidance
+
+Create `automation/prospects/<prospect-slug>.md` before running the workflow. When the slug matches, the workflow inserts that Markdown directly after the prospect banner and before the lab pre-read. If no matching profile exists, it generates the standard workshop without an evaluation section.
+
+Use the profile to record:
+
+- Agreed success criteria and the value the prospect needs to demonstrate
+- The workshop labs that provide evidence for each criterion
+- Gaps that remain for a demo, shortened POV, or full POV
+- Differences between the Harness-hosted workshop and the prospect's environment
+- How the prospect, its partner, and Harness will review the outcome
+
+See [`prospects/rentokil.md`](prospects/rentokil.md) for a complete example. Keep criteria and coverage claims explicit: distinguish direct evidence from partial alignment and capabilities not covered by the seven labs.
+
 ## Run locally
 
 The same customization is available without GitHub Actions:
@@ -62,13 +77,14 @@ python3 automation/customize_workshop.py \
   --docker-repository acme/harness-workshop \
   --git-connector harness-devsecops \
   --docker-connector dockerhub \
-  --logo-url https://example.com/acme.svg
+  --logo-url https://example.com/acme.svg \
+  --evaluation-guide automation/prospects/acme-corp.md
 
 git diff --check
 git diff
 ```
 
-Review and test the changes before committing and pushing the branch. Omit `--branch` to derive it from the prospect name, and omit `--logo-url` to retain the Harness logo.
+Review and test the changes before committing and pushing the branch. Omit `--branch` to derive it from the prospect name, `--logo-url` to retain the Harness logo, and `--evaluation-guide` when no prospect-specific evaluation guidance is needed.
 
 ## Test
 

@@ -103,8 +103,24 @@ def customize(args):
         "sidebar": root / "frontend-app/harness-webapp/src/app/side-bar/side-bar.component.html",
     }
     contents = {name: path.read_text(encoding="utf-8") for name, path in paths.items()}
+    evaluation = ""
+    if args.evaluation_guide:
+        evaluation_path = args.evaluation_guide
+        if not evaluation_path.is_absolute():
+            evaluation_path = root / evaluation_path
+        evaluation = evaluation_path.read_text(encoding="utf-8").strip()
+        if not evaluation:
+            raise ValueError("Evaluation guide must not be empty")
 
     readme = contents["readme"]
+    for name in ("customization", "evaluation"):
+        if f"<!-- prospect-{name} -->" in readme:
+            readme = replace_once(
+                readme,
+                rf"<!-- prospect-{name} -->.*?<!-- /prospect-{name} -->\n\n",
+                lambda _: "",
+                f"prospect {name} section",
+            )
     for field, (argument, expected_count) in README_FIELDS.items():
         readme = replace_markdown_field(readme, field, getattr(args, argument), expected_count)
 
@@ -115,16 +131,10 @@ def customize(args):
         "---\n"
         "<!-- /prospect-customization -->\n\n"
     )
-    if "<!-- prospect-customization -->" in readme:
-        readme = replace_once(
-            readme,
-            r"<!-- prospect-customization -->.*?<!-- /prospect-customization -->\n\n",
-            lambda _: banner,
-            "prospect banner",
-        )
-    else:
-        readme = banner + readme
-    contents["readme"] = readme
+    evaluation_banner = ""
+    if evaluation:
+        evaluation_banner = f"<!-- prospect-evaluation -->\n{evaluation}\n<!-- /prospect-evaluation -->\n\n"
+    contents["readme"] = banner + evaluation_banner + readme
 
     title = f"{args.prospect} | Harness DevSecOps Workshop"
     contents["home"] = replace_once(
@@ -158,6 +168,8 @@ def customize(args):
     print(f"Docker repository: {args.docker_repository}")
     print(f"Git connector: {args.git_connector}")
     print(f"Docker connector: {args.docker_connector}")
+    if evaluation:
+        print(f"Evaluation guide: {args.evaluation_guide}")
 
 
 def main():
@@ -168,6 +180,11 @@ def main():
     parser.add_argument("--git-connector", default="harness-devsecops", help="Harness Git connector identifier")
     parser.add_argument("--docker-connector", default="dockerhub", help="Harness Docker connector identifier")
     parser.add_argument("--logo-url", help="Optional HTTP(S) URL for the navigation logo")
+    parser.add_argument(
+        "--evaluation-guide",
+        type=Path,
+        help="Optional Markdown file mapping the workshop to prospect success criteria",
+    )
     parser.add_argument(
         "--repo-root",
         type=Path,
