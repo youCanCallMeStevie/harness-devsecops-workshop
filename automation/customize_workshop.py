@@ -166,7 +166,7 @@ def customize(args):
     if evaluation:
         evaluation_banner = f"<!-- prospect-evaluation -->\n{evaluation}\n<!-- /prospect-evaluation -->\n\n"
     for lab, callout in lab_callouts.items():
-        block = f"<!-- prospect-lab-{lab} -->\n{callout}\n<!-- /prospect-lab-{lab} -->\n\n"
+        block = f"<!-- prospect-lab-{lab} -->\n{callout}\n<!-- /prospect-lab-{lab} -->\n"
         readme = replace_once(
             readme,
             rf"## Lab {lab}:[^\n]+\n",
@@ -191,10 +191,11 @@ def customize(args):
     if args.logo_url:
         contents["sidebar"] = replace_once(
             contents["sidebar"],
-            r'(<img src=")[^"]*(" loading="lazy" alt=")[^"]*(" class="navbar_logo">)',
+            r'(<img src=")[^"]*(" loading="lazy" alt=")[^"]*(" class="navbar_logo")[^>]*>',
             lambda match: (
                 f"{match.group(1)}{html.escape(args.logo_url, quote=True)}"
                 f"{match.group(2)}{html.escape(args.prospect, quote=True)} logo{match.group(3)}"
+                ' style="height: 48px; width: auto; max-width: 240px; object-fit: contain;">'
             ),
             "navigation logo",
         )
