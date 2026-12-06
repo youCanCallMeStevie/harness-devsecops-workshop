@@ -93,6 +93,7 @@ class CustomizeWorkshopCliTest(unittest.TestCase):
         sidebar = (self.repo / TARGETS[3]).read_text(encoding="utf-8")
         self.assertIn('src="https://example.com/logo.svg?x=1&amp;y=2"', sidebar)
         self.assertIn('alt="Acme &amp; Sons logo"', sidebar)
+        self.assertIn('style="height: 48px; width: auto; max-width: 240px; object-fit: contain;"', sidebar)
 
     def test_derives_branch_and_retains_default_logo(self):
         self.run_customizer(
@@ -150,6 +151,9 @@ class CustomizeWorkshopCliTest(unittest.TestCase):
         self.assertEqual(readme.count("<!-- prospect-lab-1 -->"), 1)
         self.assertIn("Updated callout.", readme)
         self.assertNotIn("First callout.", readme)
+        stable_readme = readme
+        self.run_customizer(*self.valid_arguments(), "--lab-callouts", str(lab_callouts))
+        self.assertEqual((self.repo / "README.md").read_text(encoding="utf-8"), stable_readme)
 
         self.run_customizer(*self.valid_arguments())
         readme = (self.repo / "README.md").read_text(encoding="utf-8")
